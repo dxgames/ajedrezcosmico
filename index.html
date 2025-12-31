@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>♟️ Ajedrez CÓSMICO v1.0</title>
+
+    <meta name="description" content="Domina el cosmos en esta batalla estratégica de ajedrez. Enfréntate a la IA Júpiter o a tus amigos en un entorno galáctico único creado por DX GAMES.">
+    <meta property="og:title" content="♟️ Ajedrez CÓSMICO v1.0">
+    <meta property="og:description" content="Domina el cosmos en esta batalla estratégica de ajedrez. Enfréntate a la IA Júpiter o a tus amigos en un entorno galáctico único creado por DX GAMES.">
+    <meta property="og:image" content="https://i.postimg.cc/JhDZSv4r/previsualizacion.jpg">
+    <meta property="og:type" content="website">
+
+    <link rel="icon" href="https://i.postimg.cc/nLjBNgcb/icono.jpg">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/nLjBNgcb/icono.jpg">
+
+    <style>
+        /* Estilos generales */
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #0b0c10; 
+            font-family: 'Georgia', serif; 
+            overflow: hidden; 
+            position: relative; 
+        }
+
+        h1 {
+            color: #7fffd4; 
+            margin-bottom: 10px;
+            font-size: clamp(1.5em, 5vw, 2.5em); /* Responsivo */
+            text-shadow: 0 0 10px #7fffd4;
+            z-index: 2; 
+        }
+        
+        #game-wrapper {
+            position: relative;
+            z-index: 1; 
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 95%; /* Ajuste a pantalla */
+        }
+
+        #starCanvas {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%); 
+            width: 150vw; 
+            height: 150vh;
+            z-index: 0;
+            opacity: 0.8;
+        }
+
+        /* AJUSTE DINÁMICO DEL TABLERO - Adiós al zoom manual */
+        #chessboard {
+            width: 85vmin; 
+            height: 85vmin; 
+            max-width: 520px;
+            max-height: 520px;
+            display: grid; 
+            grid-template-columns: repeat(8, 1fr);
+            grid-template-rows: repeat(8, 1fr);
+            border: 8px solid #00ffff; 
+            border-radius: 5px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.9);
+            background-color: rgba(0, 0, 0, 0.4); 
+            z-index: 1;
+        }
+
+        .square {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            user-select: none;
+            transition: background-color 0.2s, box-shadow 0.2s; 
+        }
+
+        .light { background-color: rgba(60, 60, 80, 0.8); }
+        .dark { background-color: rgba(20, 20, 40, 0.8); }
+        
+        .piece {
+            font-size: clamp(20px, 8vmin, 50px); /* Ajuste de pieza dinámico */
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .white-piece { color: #39ff14; text-shadow: 0 0 10px #39ff14, 0 0 5px #fff; }
+        .black-piece { color: #8a2be2; text-shadow: 0 0 10px #8a2be2, 0 0 5px #fff; }
+
+        .selected { background-color: rgba(57, 255, 20, 0.4) !important; box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.8); }
+        
+        .in-check {
+            background-color: #ff0000 !important; 
+            box-shadow: inset 0 0 15px rgba(255, 0, 0, 1);
+            animation: pulse 1s infinite alternate; 
+        }
+
+        @keyframes pulse {
+            from { box-shadow: inset 0 0 15px rgba(255, 0, 0, 0.7); }
+            to { box-shadow: inset 0 0 25px rgba(255, 0, 0, 1); }
+        }
+
+        #status {
+            margin-top: 15px;
+            color: #ccc;
+            font-size: clamp(0.9em, 2.5vw, 1.2em);
+            padding: 5px 15px;
+            background-color: rgba(0, 0, 0, 0.7);
+            border: 2px solid #7fffd4;
+            border-radius: 5px;
+            z-index: 2;
+            text-align: center;
+        }
+        
+        #tip-box {
+            margin-top: 10px;
+            color: #ccc;
+            font-size: 0.9em;
+            padding: 8px 15px;
+            background-color: rgba(255, 255, 0, 0.1); 
+            border: 2px solid yellow;
+            border-radius: 5px;
+            text-align: center;
+            width: 80vmin;
+            max-width: 440px;
+            z-index: 2;
+        }
+
+        #current-tip { font-style: italic; color: yellow; text-shadow: 0 0 5px yellow; }
+        #current-turn { font-weight: bold; font-style: italic; color: #7fffd4; }
+        
+        .menu-container {
+            padding: 20px;
+            border: 5px solid #00ffff;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.7);
+            background-color: rgba(0, 0, 0, 0.85);
+            border-radius: 10px;
+            text-align: center;
+            z-index: 2;
+            width: 80%;
+            max-width: 350px;
+        }
+
+        .menu-container h2 { color: #7fffd4; margin-bottom: 20px; font-size: 1.2em; }
+        .menu-container button {
+            display: block; width: 100%; padding: 10px; margin-bottom: 10px;
+            border: 2px solid #39ff14; background-color: rgba(57, 255, 20, 0.1);
+            color: #39ff14; cursor: pointer; border-radius: 5px; text-transform: uppercase;
+        }
+        .menu-container button:hover { background-color: rgba(57, 255, 20, 0.4); color: #fff; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <canvas id="starCanvas"></canvas>
+
+    <div id="game-wrapper">
+        <h1>♟️ Ajedrez CÓSMICO <small style="font-size: 0.4em; vertical-align: middle;">v1.0</small></h1>
+        
+        <div id="main-menu" class="menu-container">
+            <h2>Selecciona Modo</h2>
+            <button onclick="showDifficultyMenu()">🤖 VS BOT</button>
+            <button onclick="startGame('PVP')">👥 JUGADOR VS JUGADOR</button>
+        </div>
+
+        <div id="difficulty-menu" class="menu-container hidden">
+            <h2>Dificultad</h2>
+            <button onclick="startGame('BOT_EASY')">CASUAL</button>
+            <button onclick="startGame('BOT_HARD')">PROFESIONAL (IA Júpiter v1.0)</button>
+            <button onclick="showMainMenu()" style="border-color: gray; color: gray;">← Volver</button>
+        </div>
+
+        <div id="chessboard" class="hidden"></div>
+        
+        <div id="status" class="hidden">
+            <span>Turno: <span id="current-turn">BLANCAS</span></span>
+            <div id="message"></div>
+        </div>
+        
+        <div id="tip-box" class="hidden">
+            <span id="current-tip"></span>
+        </div>
+    </div>
+
+    <script>
+        // 1. CONSTANTES Y ESTADO
+        const initialBoardState = [['r','n','b','q','k','b','n','r'],['p','p','p','p','p','p','p','p'],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['','','','','','','',''],['P','P','P','P','P','P','P','P'],['R','N','B','Q','K','B','N','R']];
+        const pieceMap = { 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟', 'R': '♖', 'N': '♘', 'B': '♗', 'Q': '♕', 'K': '♔', 'P': '♙' };
+        const PIECE_VALUES = { 'P': 10, 'N': 32, 'B': 33, 'R': 50, 'Q': 90, 'K': 20000, 'p': -10, 'n': -32, 'b': -33, 'r': -50, 'q': -90, 'k': -20000 };
+
+        // Tablas PST
+        const pawnPST = [[0,0,0,0,0,0,0,0],[5,10,10,-20,-20,10,10,5],[5,-5,-10,0,0,-10,-5,5],[0,0,0,20,20,0,0,0],[5,5,10,25,25,10,5,5],[10,10,20,30,30,20,10,10],[50,50,50,50,50,50,50,50],[0,0,0,0,0,0,0,0]];
+        const knightPST = [[-50,-40,-30,-30,-30,-30,-40,-50],[-40,-20,0,5,5,0,-20,-40],[-30,5,10,15,15,10,5,-30],[-30,0,15,20,20,15,0,-30],[-30,5,15,20,20,15,5,-30],[-30,0,10,15,15,10,0,-30],[-40,-20,0,0,0,0,-20,-40],[-50,-40,-30,-30,-30,-30,-40,-50]];
+
+        const TIPS = [
+            "¡El Peón: En su primer movimiento, puede avanzar 1 o 2 casillas!",
+            "El Caballo: ¡Se mueve en forma de 'L' y puede saltar sobre otras piezas!",
+            "La Torre: Domina las columnas abiertas para controlar el campo de batalla.",
+            "La Reina: ¡Es la pieza más versátil! Úsala para lanzar ataques dobles.",
+            "Consejo: Controlar el centro (d4, e4, d5, e5) te da ventaja de espacio.",
+            "Consejo: Desarrolla tus piezas menores (Caballos y Alfiles) antes de atacar.",
+            "Consejo: Una pieza 'clavada' es aquella que no puede moverse sin exponer al Rey.",
+            "Consejo: El Rey debe volverse activo cuando quedan pocas piezas.",
+            "Regla de Oro: Piensa siempre en la respuesta más fuerte de tu oponente.",
+            "Consejo: ¡No te apresures a mover! La paciencia es la clave",
+            "Consejo: El peón no necesariamente tiene que ser siempre la primera pieza",
+            "Curiosidad: El ajedrez tiene más jugadas posibles que átomos en el universo."
+        ];
+
+        let currentBoardState = [];
+        let selectedSquare = null; 
+        let currentTurn = 'W'; 
+        let gameMode = 'PVP'; 
+        let gameActive = false; 
+
+        const chessboardElement = document.getElementById('chessboard');
+        const statusElement = document.getElementById('status');
+        const turnDisplay = document.getElementById('current-turn');
+        const messageDisplay = document.getElementById('message');
+        const mainMenu = document.getElementById('main-menu');
+        const difficultyMenu = document.getElementById('difficulty-menu');
+        const tipBoxElement = document.getElementById('tip-box'); 
+        const currentTipElement = document.getElementById('current-tip'); 
+
+        // 2. LÓGICA DE MOVIMIENTO
+        function getPieceColor(p) { return p === p.toUpperCase() ? 'W' : 'B'; }
+        
+        function isPathClear(fR, fC, tR, tC, board) {
+            const dR = Math.sign(tR - fR), dC = Math.sign(tC - fC);
+            let r = fR + dR, c = fC + dC;
+            while (r !== tR || c !== tC) { if (board[r][c] !== '') return false; r += dR; c += dC; }
+            return true;
+        }
+
+        function isValidMove(fR, fC, tR, tC, board, silent = false) {
+            const piece = board[fR][fC]; if (!piece) return false;
+            const dest = board[tR][tC]; const color = getPieceColor(piece);
+            if (!silent && color !== currentTurn) return false;
+            if (dest && getPieceColor(dest) === color) return false;
+
+            const dR = Math.abs(tR - fR), dC = Math.abs(tC - fC);
+            const type = piece.toLowerCase();
+            let v = false;
+
+            if (type === 'p') {
+                const dir = color === 'W' ? -1 : 1;
+                if (fC === tC && tR === fR + dir && dest === '') v = true;
+                else if (fC === tC && fR === (color === 'W' ? 6 : 1) && tR === fR + 2*dir && dest === '' && board[fR+dir][fC] === '') v = true;
+                else if (dR === 1 && dC === 1 && dest !== '') v = true;
+            } else if (type === 'n') v = (dR === 2 && dC === 1) || (dR === 1 && dC === 2);
+            else if (type === 'r') v = (fR === tR || fC === tC) && isPathClear(fR, fC, tR, tC, board);
+            else if (type === 'b') v = (dR === dC) && isPathClear(fR, fC, tR, tC, board);
+            else if (type === 'q') v = ((fR === tR || fC === tC) || (dR === dC)) && isPathClear(fR, fC, tR, tC, board);
+            else if (type === 'k') v = dR <= 1 && dC <= 1;
+
+            if (v) {
+                const sim = board.map(r => [...r]); sim[tR][tC] = sim[fR][fC]; sim[fR][fC] = '';
+                if (isKingInCheck(color, sim)) return false;
+            }
+            return v;
+        }
+
+        function isKingInCheck(color, board) {
+            let k = null; const kChar = color === 'W' ? 'K' : 'k';
+            for(let r=0; r<8; r++) for(let c=0; c<8; c++) if(board[r][c] === kChar) k = {r,c};
+            if(!k) return true;
+            const opp = color === 'W' ? 'B' : 'W';
+            for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+                const p = board[r][c];
+                if(p && getPieceColor(p) === opp) {
+                    const dR = Math.abs(k.r - r), dC = Math.abs(k.c - c), type = p.toLowerCase();
+                    let hit = false;
+                    if(type === 'p') hit = (dR === 1 && dC === 1 && (opp === 'W' ? r > k.r : r < k.r));
+                    else if(type === 'n') hit = (dR === 2 && dC === 1) || (dR === 1 && dC === 2);
+                    else if(type === 'r') hit = (r === k.r || c === k.c) && isPathClear(r,c,k.r,k.c,board);
+                    else if(type === 'b') hit = (dR === dC) && isPathClear(r,c,k.r,k.c,board);
+                    else if(type === 'q') hit = ((r === k.r || c === k.c) || (dR === dC)) && isPathClear(r,c,k.r,k.c,board);
+                    else if(type === 'k') hit = dR <= 1 && dC <= 1;
+                    if(hit) return true;
+                }
+            }
+            return false;
+        }
+
+        // 3. IA JÚPITER OPTIMIZADA (SÓLO MODO PROFESIONAL)
+        function evaluateBoard(board) {
+            let score = 0;
+            for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+                const p = board[r][c]; if(!p) continue;
+                score += PIECE_VALUES[p];
+                if(p === 'P') score += pawnPST[7-r][c]; else if(p === 'p') score -= pawnPST[r][c];
+                if(p === 'N') score += knightPST[7-r][c]; else if(p === 'n') score -= knightPST[r][c];
+            }
+            return score;
+        }
+
+        function minimax(board, depth, alpha, beta, isMax) {
+            if(depth === 0) return evaluateBoard(board);
+            const moves = getAllMoves(board, isMax ? 'B' : 'W');
+            if(moves.length === 0) return isMax ? -10000 : 10000;
+
+            if(isMax) {
+                let maxEval = -Infinity;
+                for(const m of moves) {
+                    const sim = applyMove(board, m);
+                    const ev = minimax(sim, depth-1, alpha, beta, false);
+                    maxEval = Math.max(maxEval, ev); alpha = Math.max(alpha, ev);
+                    if(beta <= alpha) break;
+                }
+                return maxEval;
+            } else {
+                let minEval = Infinity;
+                for(const m of moves) {
+                    const sim = applyMove(board, m);
+                    const ev = minimax(sim, depth-1, alpha, beta, true);
+                    minEval = Math.min(minEval, ev); beta = Math.min(beta, ev);
+                    if(beta <= alpha) break;
+                }
+                return minEval;
+            }
+        }
+
+        function getAllMoves(board, color) {
+            const m = [];
+            for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+                if(board[r][c] && getPieceColor(board[r][c]) === color) {
+                    for(let tr=0; tr<8; tr++) for(let tc=0; tc<8; tc++) {
+                        const originalTurn = currentTurn; currentTurn = color;
+                        if(isValidMove(r,c,tr,tc,board, true)) m.push({fr:r, fc:c, tr, tc});
+                        currentTurn = originalTurn;
+                    }
+                }
+            }
+            // Priorización de capturas para poda Alpha-Beta más rápida (Evita el lag)
+            return m.sort((a,b) => (board[b.tr][b.tc] !== '' ? 1 : 0) - (board[a.tr][a.tc] !== '' ? 1 : 0));
+        }
+
+        function applyMove(board, m) {
+            const sim = board.map(r => [...r]); sim[m.tr][m.tc] = sim[m.fr][m.fc]; sim[m.fr][m.fc] = '';
+            if(sim[m.tr][m.tc] === 'p' && m.tr === 7) sim[m.tr][m.tc] = 'q';
+            if(sim[m.tr][m.tc] === 'P' && m.tr === 0) sim[m.tr][m.tc] = 'Q';
+            return sim;
+        }
+
+        function makeBotMove() {
+            if(!gameActive || currentTurn !== 'B') return;
+            const moves = getAllMoves(currentBoardState, 'B');
+            if(moves.length === 0) return;
+
+            let bestMove = null;
+            if(gameMode === 'BOT_EASY') {
+                bestMove = moves[Math.floor(Math.random()*moves.length)];
+            } else {
+                // Modo Profesional: Optimizado para procesar sin lag
+                let bestVal = -Infinity;
+                const depth = 3; 
+                for(const m of moves) {
+                    const sim = applyMove(currentBoardState, m);
+                    const val = minimax(sim, depth-1, -Infinity, Infinity, false);
+                    if(val > bestVal) { bestVal = val; bestMove = m; }
+                }
+            }
+            if(bestMove) setTimeout(() => execMove(bestMove.fr, bestMove.fc, bestMove.tr, bestMove.tc), 500);
+        }
+
+        // 4. FLUJO DE JUEGO
+        function drawBoard() {
+            chessboardElement.innerHTML = '';
+            const inCheck = isKingInCheck(currentTurn, currentBoardState);
+            for(let r=0; r<8; r++) for(let c=0; c<8; c++) {
+                const sq = document.createElement('div');
+                sq.className = `square ${(r+c)%2 ? 'dark' : 'light'}`;
+                sq.dataset.row = r; sq.dataset.col = c;
+                if(inCheck && currentBoardState[r][c].toLowerCase() === 'k' && getPieceColor(currentBoardState[r][c]) === currentTurn) sq.classList.add('in-check');
+                const p = currentBoardState[r][c];
+                if(p) {
+                    const span = document.createElement('span');
+                    span.className = `piece ${p === p.toUpperCase() ? 'white-piece' : 'black-piece'}`;
+                    span.textContent = pieceMap[p]; sq.appendChild(span);
+                }
+                sq.onclick = handleSquareClick;
+                chessboardElement.appendChild(sq);
+            }
+            turnDisplay.textContent = currentTurn === 'W' ? 'ALIENS (Verde)' : 'ROBOTS (Morado)';
+        }
+
+        function handleSquareClick(e) {
+            if(!gameActive || (currentTurn === 'B' && gameMode !== 'PVP')) return;
+            const r = parseInt(e.currentTarget.dataset.row), c = parseInt(e.currentTarget.dataset.col);
+            const p = currentBoardState[r][c];
+
+            if(selectedSquare) {
+                const fR = parseInt(selectedSquare.dataset.row), fC = parseInt(selectedSquare.dataset.col);
+                if(isValidMove(fR, fC, r, c, currentBoardState)) execMove(fR, fC, r, c);
+                else {
+                    selectedSquare.classList.remove('selected');
+                    selectedSquare = (p && getPieceColor(p) === currentTurn) ? e.currentTarget : null;
+                    if(selectedSquare) selectedSquare.classList.add('selected');
+                }
+            } else if(p && getPieceColor(p) === currentTurn) {
+                selectedSquare = e.currentTarget; selectedSquare.classList.add('selected');
+            }
+        }
+
+        function execMove(fR, fC, tR, tC) {
+            currentBoardState = applyMove(currentBoardState, {fr:fR, fc:fC, tr:tR, tc:tC});
+            selectedSquare = null; currentTurn = currentTurn === 'W' ? 'B' : 'W';
+            drawBoard();
+            if(getAllMoves(currentBoardState, currentTurn).length === 0) {
+                gameActive = false;
+                const win = isKingInCheck(currentTurn, currentBoardState) ? (currentTurn === 'W' ? 'ROBOTS' : 'ALIENS') : 'EMPATE';
+                messageDisplay.textContent = `¡FIN DEL JUEGO: Ganan ${win}!`;
+            } else if(gameMode !== 'PVP' && currentTurn === 'B') makeBotMove();
+        }
+
+        function startGame(mode) {
+            gameMode = mode; currentBoardState = initialBoardState.map(r => [...r]);
+            currentTurn = 'W'; gameActive = true;
+            mainMenu.classList.add('hidden'); difficultyMenu.classList.add('hidden');
+            chessboardElement.classList.remove('hidden'); statusElement.classList.remove('hidden'); tipBoxElement.classList.remove('hidden');
+            drawBoard(); startTips();
+        }
+
+        function startTips() {
+            const updateTip = () => { currentTipElement.textContent = TIPS[Math.floor(Math.random()*TIPS.length)]; };
+            updateTip(); setInterval(updateTip, 10000);
+        }
+
+        function showMainMenu() { mainMenu.classList.remove('hidden'); difficultyMenu.classList.add('hidden'); chessboardElement.classList.add('hidden'); }
+        function showDifficultyMenu() { mainMenu.classList.add('hidden'); difficultyMenu.classList.remove('hidden'); }
+
+        // Fondo
+        const starCanvas = document.getElementById('starCanvas');
+        const ctx = starCanvas.getContext('2d');
+        let stars = [];
+        function initStars() { starCanvas.width = innerWidth; starCanvas.height = innerHeight; stars = Array(200).fill().map(() => ({x:Math.random()*innerWidth, y:Math.random()*innerHeight, s:Math.random()*2, v:Math.random()*0.5})); }
+        function animateStars() { ctx.fillStyle = '#0b0c10'; ctx.fillRect(0,0,innerWidth,innerHeight); ctx.fillStyle = '#fff'; stars.forEach(s => { s.y += s.v; if(s.y > innerHeight) s.y = 0; ctx.beginPath(); ctx.arc(s.x, s.y, s.s, 0, Math.PI*2); ctx.fill(); }); requestAnimationFrame(animateStars); }
+        window.onresize = initStars; initStars(); animateStars();
+    </script>
+</body>
+</html>
